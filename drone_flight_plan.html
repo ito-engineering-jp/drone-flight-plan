@@ -872,7 +872,7 @@ select {
     <div class="header-right">
       <button class="btn-cases" onclick="newCase()">＋ 新規作成</button>
       <button class="btn-cases" onclick="openCasePanel()">📁 案件管理</button>
-      <div class="header-badge">Ver. 3.27</div>
+      <div class="header-badge">Ver. 3.28</div>
     </div>
   </div>
 </header>
@@ -2808,6 +2808,7 @@ function generatePDF() {
   style.id = 'print-style';
   style.textContent = `@media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+    html, body { background: #fff !important; min-height: 0 !important; }
     body > *:not(#print-target) { display: none !important; }
     #print-target { position:static!important; top:auto!important; left:auto!important; width:100%!important; padding:0!important; z-index:auto!important; }
     @page { size: A4; margin: 12mm 10mm; }
@@ -2887,12 +2888,15 @@ function _buildStaticMap(coords, num) {
 }
 
 function buildPrintHTML(d) {
+  // 印刷時のChrome<table>ページ分割バグ（行の余白が背景色付きのまま次ページ末尾まで伸びる）を避けるため
+  // <table>は使わずdiv+flexboxで行を組む
   const ss = 'margin-bottom:11pt;border:1px solid #ccc;border-radius:4pt;page-break-inside:avoid;break-inside:avoid;';
   const ts = 'background:#0077b6;color:white;font-weight:bold;padding:5pt 9pt;font-size:9pt;letter-spacing:0.05em;border-radius:3pt 3pt 0 0;';
-  const ks = 'background:#f0f4fa;font-weight:bold;font-size:8.5pt;color:#444;padding:4pt 7pt;width:88pt;border-bottom:1px solid #ddd;border-right:1px solid #ddd;vertical-align:top;';
-  const vs = 'font-size:8.5pt;padding:4pt 7pt;border-bottom:1px solid #ddd;vertical-align:top;';
-  function pr(k, v) { return `<tr><td style="${ks}">${k}</td><td style="${vs}">${v||'—'}</td></tr>`; }
-  function sec(title, rows) { return `<div style="${ss}"><div style="${ts}">■ ${title}</div><table style="width:100%;border-collapse:collapse;">${rows}</table></div>`; }
+  const ks = 'background:#f0f4fa;font-weight:bold;font-size:8.5pt;color:#444;padding:4pt 7pt;flex:0 0 88pt;width:88pt;box-sizing:border-box;border-right:1px solid #ddd;';
+  const vs = 'font-size:8.5pt;padding:4pt 7pt;flex:1 1 auto;box-sizing:border-box;';
+  const rs = 'display:flex;align-items:stretch;border-bottom:1px solid #ddd;page-break-inside:avoid;break-inside:avoid;';
+  function pr(k, v) { return `<div style="${rs}"><div style="${ks}">${k}</div><div style="${vs}">${v||'—'}</div></div>`; }
+  function sec(title, rows) { return `<div style="${ss}"><div style="${ts}">■ ${title}</div>${rows}</div>`; }
 
   const dronesRows = d.drones && d.drones.length
     ? d.drones.map((dr,i) => pr('機体'+(i+1), escHtml(dr.model)+(dr.reg?' / '+escHtml(dr.reg):'')+(dr.memo?' ('+escHtml(dr.memo)+')':''))).join('')
@@ -2915,11 +2919,10 @@ function buildPrintHTML(d) {
     ${d.locations.map((l,i) =>
       `<div class="print-loc-block" style="margin-bottom:11pt;border:1px solid #ccc;border-radius:4pt;page-break-inside:avoid;break-inside:avoid;">` +
       `<div style="background:#0077b6;color:white;font-weight:bold;padding:5pt 9pt;font-size:9pt;letter-spacing:0.05em;border-radius:3pt 3pt 0 0;">📍 地点${i+1}${l.name ? ' 【'+escHtml(l.name)+'】' : ''}</div>` +
-      `<table style="width:100%;border-collapse:collapse;">` +
       pr('住所', escHtml(l.addr||'—')) +
       (l.note ? pr('補足', escHtml(l.note)) : '') +
-      (l.addr ? `<tr><td colspan="2" style="padding:4pt 7pt;border-bottom:1px solid #ddd;"><div id="pmap-${i}" style="width:100%;height:180px;background:#e8edf4;border-radius:3pt;"></div><div style="font-size:7pt;color:#999;text-align:right;margin-top:2pt;">© 国土地理院</div></td></tr>` : '') +
-      `</table></div>`
+      (l.addr ? `<div style="padding:4pt 7pt;page-break-inside:avoid;break-inside:avoid;"><div id="pmap-${i}" style="width:100%;height:180px;background:#e8edf4;border-radius:3pt;"></div><div style="font-size:7pt;color:#999;text-align:right;margin-top:2pt;">© 国土地理院</div></div>` : '') +
+      `</div>`
     ).join('')}
     ${sec('航空法・法規関連',
       pr('飛行カテゴリー',escHtml(d.category))+pr('飛行形態',escHtml(d.flyType))+pr('特定飛行条件',escHtml(d.specialConditions))+
