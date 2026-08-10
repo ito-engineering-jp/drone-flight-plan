@@ -2807,10 +2807,12 @@ function generatePDF() {
   const style = document.createElement('style');
   style.id = 'print-style';
   style.textContent = `@media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
     body > *:not(#print-target) { display: none !important; }
     #print-target { position:static!important; top:auto!important; left:auto!important; width:100%!important; padding:0!important; z-index:auto!important; }
     @page { size: A4; margin: 12mm 10mm; }
     .print-loc-block { page-break-inside: avoid; }
+    tr, td { page-break-inside: avoid; break-inside: avoid; }
     .print-attachment { page-break-before: always; text-align: center; }
     .print-attachment img { max-width: 100%; max-height: 252mm; }
   }`;
@@ -2885,8 +2887,8 @@ function _buildStaticMap(coords, num) {
 }
 
 function buildPrintHTML(d) {
-  const ss = 'margin-bottom:11pt;border:1px solid #ccc;border-radius:4pt;overflow:hidden;page-break-inside:avoid;';
-  const ts = 'background:#0077b6;color:white;font-weight:bold;padding:5pt 9pt;font-size:9pt;letter-spacing:0.05em;';
+  const ss = 'margin-bottom:11pt;border:1px solid #ccc;border-radius:4pt;page-break-inside:avoid;break-inside:avoid;';
+  const ts = 'background:#0077b6;color:white;font-weight:bold;padding:5pt 9pt;font-size:9pt;letter-spacing:0.05em;border-radius:3pt 3pt 0 0;';
   const ks = 'background:#f0f4fa;font-weight:bold;font-size:8.5pt;color:#444;padding:4pt 7pt;width:88pt;border-bottom:1px solid #ddd;border-right:1px solid #ddd;vertical-align:top;';
   const vs = 'font-size:8.5pt;padding:4pt 7pt;border-bottom:1px solid #ddd;vertical-align:top;';
   function pr(k, v) { return `<tr><td style="${ks}">${k}</td><td style="${vs}">${v||'—'}</td></tr>`; }
@@ -2911,8 +2913,8 @@ function buildPrintHTML(d) {
       pr('飛行予定日',d.flyDate)+pr('飛行時間',d.flyTime)+pr('予備日',d.flyBackup)+pr('最大飛行高度',escHtml(d.flyAlt))
     )}
     ${d.locations.map((l,i) =>
-      `<div class="print-loc-block" style="margin-bottom:11pt;border:1px solid #ccc;border-radius:4pt;overflow:hidden;page-break-inside:avoid;">` +
-      `<div style="background:#0077b6;color:white;font-weight:bold;padding:5pt 9pt;font-size:9pt;letter-spacing:0.05em;">📍 地点${i+1}${l.name ? ' 【'+escHtml(l.name)+'】' : ''}</div>` +
+      `<div class="print-loc-block" style="margin-bottom:11pt;border:1px solid #ccc;border-radius:4pt;page-break-inside:avoid;break-inside:avoid;">` +
+      `<div style="background:#0077b6;color:white;font-weight:bold;padding:5pt 9pt;font-size:9pt;letter-spacing:0.05em;border-radius:3pt 3pt 0 0;">📍 地点${i+1}${l.name ? ' 【'+escHtml(l.name)+'】' : ''}</div>` +
       `<table style="width:100%;border-collapse:collapse;">` +
       pr('住所', escHtml(l.addr||'—')) +
       (l.note ? pr('補足', escHtml(l.note)) : '') +
